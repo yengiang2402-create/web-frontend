@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function DocumentsPage() {
   const router = useRouter()
 
@@ -30,7 +29,10 @@ export default function DocumentsPage() {
   const init = async () => {
     try {
       // 1️⃣ check login
-      const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: "include" })
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        credentials: "include",
+      })
+
       if (!meRes.ok) {
         router.push("/login")
         return
@@ -46,7 +48,9 @@ export default function DocumentsPage() {
 
   const fetchLikedDocuments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents/liked`, { credentials: "include" })
+      const res = await fetch(`${API_URL}/api/documents/liked`, {
+        credentials: "include",
+      })
 
       if (!res.ok) throw new Error("Fetch liked documents failed")
 
@@ -64,12 +68,14 @@ export default function DocumentsPage() {
   }
 
   const handleLike = async (docId) => {
-
+    // ❗ trang này chỉ có UNLIKE
     try {
-      await fetch(`${API_BASE_URL}/api/documents/like`, {
+      await fetch(`${API_URL}/api/documents/like`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ document_id: docId }),
       })
 
@@ -119,9 +125,9 @@ export default function DocumentsPage() {
                   key={doc.id}
                   className="group overflow-hidden hover:shadow-lg transition-shadow"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                  <div className="relative aspect-4/3 overflow-hidden bg-muted">
                     <img
-                      src={`${API_BASE_URL}${doc.thumbnail}`}
+                      src={`${API_URL}${doc.thumbnail}`}
                       alt={doc.title}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                     />

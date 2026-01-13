@@ -6,8 +6,7 @@ import { BookOpen, CheckCircle2, ArrowLeft } from "lucide-react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function CompletedAssignmentsPage() {
   const [submissions, setSubmissions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -16,10 +15,9 @@ export default function CompletedAssignmentsPage() {
   useEffect(() => {
     const fetchSubmissions = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/assignments/my-submissions`, {
+        const res = await fetch(`${API_URL}/api/assignments/my-submissions`, {
           credentials: "include",
         })
-
 
         if (!res.ok) throw new Error("Không thể tải bài đã làm")
 
@@ -83,7 +81,7 @@ export default function CompletedAssignmentsPage() {
                   <Card key={s.id} className="group overflow-hidden hover:shadow-lg transition-shadow">
                     <div className="relative aspect-video overflow-hidden bg-muted">
                       <img
-                        src={`${API_BASE_URL}${s.thumbnail}`}
+                        src={`${API_URL}${s.thumbnail}`}
                         alt={s.title}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -116,7 +114,7 @@ export default function CompletedAssignmentsPage() {
 
                     <CardFooter>
                       <Button className="w-full" variant="secondary" asChild>
-                        <Link href={`/assignments/${s.assignment_id}/result`}>
+                        <Link href={`/assignments/${s.assignment_id}/result/${s.id}`}>
                           Xem kết quả
                         </Link>
                       </Button>

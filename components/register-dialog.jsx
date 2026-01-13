@@ -6,8 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+// 🔹 Dialog đăng ký
 export function RegisterDialog({ open, onOpenChange }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -18,6 +18,7 @@ export function RegisterDialog({ open, onOpenChange }) {
   const [birthDate, setBirthDate] = useState("")
   const [loading, setLoading] = useState(false)
 
+  // 🔹 Xử lý đăng ký
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -34,7 +35,7 @@ export function RegisterDialog({ open, onOpenChange }) {
     setLoading(true)
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      const res = await fetch(`${API_URL}/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -49,7 +50,6 @@ export function RegisterDialog({ open, onOpenChange }) {
         credentials: "include",
       })
 
-
       const data = await res.json()
 
       if (!res.ok) {
@@ -57,11 +57,19 @@ export function RegisterDialog({ open, onOpenChange }) {
       } else {
         alert("Đăng ký thành công!")
 
-        // 🔹 dispatch event để Header update
+        // 🔹 Lưu vào localStorage
         if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("user-login", { detail: data.user }))
+          localStorage.setItem("user", JSON.stringify(data.user))
+
+          window.dispatchEvent(
+            new CustomEvent("user-login", {
+              detail: data.user,
+            })
+          )
+
         }
 
+        // Đóng dialog và reset form
         onOpenChange(false)
         setName("")
         setEmail("")
@@ -79,6 +87,7 @@ export function RegisterDialog({ open, onOpenChange }) {
     setLoading(false)
   }
 
+  // mở dialog từ bên ngoài
   useEffect(() => {
     if (typeof window !== "undefined") {
       window.openRegisterDialog = () => onOpenChange(true)
@@ -87,7 +96,7 @@ export function RegisterDialog({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-106.25 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Đăng ký</DialogTitle>
           <DialogDescription>Tạo tài khoản mới để bắt đầu học tập</DialogDescription>

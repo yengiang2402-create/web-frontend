@@ -9,8 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function UploadDocumentPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
@@ -48,12 +47,11 @@ export default function UploadDocumentPage() {
         fd.append("thumbnail", formData.thumbnail)
       }
 
-      const res = await fetch(`${API_BASE_URL}/api/documents`, {
+      const res = await fetch(`${API_URL}/api/documents`, {
         method: "POST",
-        credentials: "include",
-        body: fd,
+        credentials: "include", // 🔐 cookie login
+        body: fd, // ❗ KHÔNG set Content-Type
       })
-
 
       const data = await res.json()
 

@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function MyDocumentsPage() {
   const router = useRouter()
 
@@ -28,7 +27,9 @@ export default function MyDocumentsPage() {
   useEffect(() => {
     const init = async () => {
       try {
-        const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: "include" })
+        const meRes = await fetch(`${API_URL}/api/auth/me`, {
+          credentials: "include",
+        })
 
         if (!meRes.ok) {
           router.push("/login")
@@ -47,7 +48,10 @@ export default function MyDocumentsPage() {
 
   const fetchMyDocuments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents/my-documents`, { credentials: "include" })
+      const res = await fetch(
+        `${API_URL}/api/documents/my-documents`,
+        { credentials: "include" }
+      )
 
       if (!res.ok) throw new Error("Failed to fetch documents")
 
@@ -64,10 +68,13 @@ export default function MyDocumentsPage() {
     if (!confirm("Bạn có chắc muốn xóa tài liệu này?")) return
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents/${docId}`, {
-        method: "DELETE",
-        credentials: "include",
-      })
+      const res = await fetch(
+        `${API_URL}/api/documents/${docId}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      )
 
       if (!res.ok) throw new Error("Delete failed")
 
@@ -102,7 +109,7 @@ export default function MyDocumentsPage() {
     )
 
     try {
-      await fetch(`${API_BASE_URL}/api/documents/like`, {
+      await fetch(`${API_URL}/api/documents/like`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -171,9 +178,9 @@ export default function MyDocumentsPage() {
                     key={doc.id}
                     className="group overflow-hidden hover:shadow-lg transition-shadow"
                   >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                    <div className="relative aspect-4/3 overflow-hidden bg-muted">
                       <img
-                        src={`${API_BASE_URL}${doc.thumbnail}`}
+                        src={`${API_URL}${doc.thumbnail}`}
                         alt={doc.title}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                       />

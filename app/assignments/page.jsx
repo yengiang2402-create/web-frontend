@@ -14,9 +14,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
 import { useRouter } from "next/navigation"
-import { API_BASE_URL } from "@/config"
-
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -28,8 +26,7 @@ export default function AssignmentsPage() {
 
   const fetchAssignments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/assignments`)
-
+      const res = await fetch(`${API_URL}/api/assignments`)
       if (!res.ok) throw new Error("Fetch assignments failed")
 
       const data = await res.json()
@@ -85,7 +82,11 @@ export default function AssignmentsPage() {
                 >
                   <div className="relative aspect-video overflow-hidden bg-muted">
                     <img
-                      src={`${API_BASE_URL}${assignment.thumbnail}`}
+                      src={
+                        assignment.thumbnail
+                          ? `${API_URL}${assignment.thumbnail}`
+                          : "/placeholder.svg"
+                      }
                       alt={assignment.title}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

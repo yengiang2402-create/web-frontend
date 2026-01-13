@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-
-import { API_BASE_URL } from "@/config"
-
+import { getAvatarFallback, getAvatarColor } from "@/utils/avatar"
+import { SelectInput } from "@/components/ui/select-input"
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+// 🔹 Trang hồ sơ người dùng
 export default function ProfilePage() {
   const router = useRouter()
   const [user, setUser] = useState(null)
@@ -36,10 +37,9 @@ export default function ProfilePage() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+        const res = await fetch(`${API_URL}/api/auth/me`, {
           credentials: "include",
         })
-
 
         if (!res.ok) {
           router.push("/login")
@@ -65,19 +65,18 @@ export default function ProfilePage() {
     fetchUser()
   }, [router])
 
+  // nếu chưa load xong user
+  if (!user) return null
 
-
-
-
-  if (!user) return null // hoặc loading spinner
-
+  // xử lý thay đổi avatar
   const handleChangeAvatar = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setAvatarFile(file)
-    setAvatarPreview(URL.createObjectURL(file))
+    setAvatarFile(file)// lưu file để gửi lên server
+    setAvatarPreview(URL.createObjectURL(file))// tạo preview ngay
   }
 
+  // xử lý lưu thông tin cá nhân
   const handleSaveProfile = async () => {
     const formData = new FormData()
     formData.append("name", name)
@@ -86,15 +85,14 @@ export default function ProfilePage() {
     if (avatarFile) formData.append("avatar", avatarFile)
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/profile`, {
+      const res = await fetch(`${API_URL}/api/user/profile`, {
         method: "PUT",
         credentials: "include",
         body: formData,
       })
 
-
       if (!res.ok) {
-        alert("❌ Cập nhật thất bại!")
+        alert(" Cập nhật thất bại!")
         return
       }
 
@@ -106,27 +104,28 @@ export default function ProfilePage() {
 
       localStorage.setItem("user", JSON.stringify(data.user))
 
+      // 🔹 dispatch event để Header update
       window.dispatchEvent(
         new CustomEvent("user-login", { detail: data.user })
       )
 
-      alert("✅ Cập nhật thành công!")
+      alert(" Cập nhật thành công!")
       setIsEditing(false)
     } catch (err) {
       console.error(err)
-      alert("❌ Lỗi kết nối server")
+      alert(" Lỗi kết nối server")
     }
   }
 
-
+  // xử lý đổi mật khẩu
   const handleChangePassword = async () => {
     if (newPassword !== confirmPassword) {
-      alert("❌ Mật khẩu không khớp")
+      alert(" Mật khẩu không khớp")
       return
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/user/password`, {
+      const res = await fetch(`${API_URL}/api/user/password`, {
         method: "PUT",
         credentials: "include",
         headers: {
@@ -138,19 +137,18 @@ export default function ProfilePage() {
         }),
       })
 
-
       if (!res.ok) {
-        alert("❌ Mật khẩu hiện tại sai!")
+        alert(" Mật khẩu hiện tại sai!")
         return
       }
 
-      alert("🔐 Đổi mật khẩu thành công!")
+      alert(" Đổi mật khẩu thành công!")
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
     } catch (err) {
       console.error(err)
-      alert("❌ Lỗi kết nối server")
+      alert(" Lỗi kết nối server")
     }
   }
 
@@ -172,7 +170,10 @@ export default function ProfilePage() {
               <div className="flex items-center gap-6">
                 <Avatar className="h-20 w-20">
                   <AvatarImage src={avatarPreview || ""} />
-                  <AvatarFallback>{user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                  <AvatarFallback
+                    className={`${getAvatarColor(user?.name)} text-white text-2xl font-bold`}>
+                    {getAvatarFallback(user?.name)}
+                  </AvatarFallback>
                 </Avatar>
 
                 <div>
@@ -211,16 +212,14 @@ export default function ProfilePage() {
 
                 <div className="space-y-2">
                   <Label>Giới tính</Label>
-                  <select
+                  <SelectInput
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
-                    disabled={!isEditing}
-                    className="w-full border rounded px-2 py-1"
-                  >
+                    disabled={!isEditing}>
                     <option value="male">Nam</option>
                     <option value="female">Nữ</option>
                     <option value="other">Khác</option>
-                  </select>
+                  </SelectInput>
                 </div>
               </div>
 

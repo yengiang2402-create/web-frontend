@@ -13,20 +13,65 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function DocumentsPage() {
   const [documents, setDocuments] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [likedDocs, setLikedDocs] = useState(new Set())
 
   useEffect(() => {
-    fetchDocuments()
+    init()
   }, [])
+
+  const init = async () => {
+    try {
+      // check login
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        credentials: "include",
+      })
+
+      if (!meRes.ok) {
+        //xem tất cả tài liệu khi chưa đăng nhập
+        fetchDocuments()
+        return
+      }
+
+      //đăng nhập thì được like
+      await Promise.all([
+        fetchDocuments(),
+        fetchLikedDocuments(),
+      ])
+    } catch (err) {
+      console.error(err)
+      fetchDocuments()
+    }
+  }
+
+  const fetchLikedDocuments = async () => {
+    try {
+      const res = await fetch(
+        `${API_URL}/api/documents/liked`,
+        {
+          credentials: "include",
+        }
+      )
+
+      if (!res.ok) return
+
+      const data = await res.json()
+
+      // ❤️ chỉ lấy ID
+      setLikedDocs(new Set((data.documents || []).map(d => d.id)))
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+
 
   const fetchDocuments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents`)
+      const res = await fetch(`${API_URL}/api/documents`)
       const data = await res.json()
       setDocuments(data.documents || [])
     } catch (err) {
@@ -59,15 +104,15 @@ export default function DocumentsPage() {
           ? {
             ...doc,
             like_count: isLiked
-              ? doc.like_count - 1
-              : doc.like_count + 1,
+              ? Number(doc.like_count) - 1
+              : Number(doc.like_count) + 1,
           }
           : doc
       )
     )
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents/like`, {
+      const res = await fetch(`${API_URL}/api/documents/like`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -84,7 +129,7 @@ export default function DocumentsPage() {
     } catch (err) {
       console.error("Like failed", err)
 
-      // ❌ rollback UI nếu backend lỗi
+      //rollback
       setLikedDocs((prev) => {
         const next = new Set(prev)
         isLiked ? next.add(docId) : next.delete(docId)
@@ -97,8 +142,8 @@ export default function DocumentsPage() {
             ? {
               ...doc,
               like_count: isLiked
-                ? doc.like_count + 1
-                : doc.like_count - 1,
+                ? Number(doc.like_count) + 1
+                : Number(doc.like_count) - 1,
             }
             : doc
         )
@@ -142,9 +187,9 @@ export default function DocumentsPage() {
                     key={doc.id}
                     className="group overflow-hidden hover:shadow-lg transition-shadow"
                   >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                    <div className="relative aspect-4/3 overflow-hidden bg-muted">
                       <img
-                        src={`${API_BASE_URL}${doc.thumbnail}`}
+                        src={`${API_URL}${doc.thumbnail}`}
                         alt={doc.title}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                       />

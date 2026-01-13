@@ -13,35 +13,77 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Header } from "@/components/header"
-
-// ✅ import API_BASE_URL từ config.js
-import { API_BASE_URL } from "../config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
+// 🔹 Trang chủ
 export default function HomePage() {
   const router = useRouter()
   const [assignments, setAssignments] = useState([])
   const [documents, setDocuments] = useState([])
   const [loading, setLoading] = useState(true)
   const [likedDocs, setLikedDocs] = useState(new Set())
+
   useEffect(() => {
-    Promise.all([fetchAssignments(), fetchDocuments()]).finally(() =>
-      setLoading(false)
-    )
+    init()
   }, [])
 
+  const init = async () => {
+    try {
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        credentials: "include",
+      })
+
+      if (!meRes.ok) {
+        // chưa login → vẫn xem được tài liệu
+        await Promise.all([fetchAssignments(), fetchDocuments()])
+        setLoading(false)
+        return
+      }
+
+      // đã login → load thêm liked docs
+      await Promise.all([
+        fetchAssignments(),
+        fetchDocuments(),
+        fetchLikedDocuments(),
+      ])
+    } catch (err) {
+      console.error(err)
+      await Promise.all([fetchAssignments(), fetchDocuments()])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const fetchLikedDocuments = async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/documents/liked`, {
+        credentials: "include",
+      })
+
+      if (!res.ok) return
+
+      const data = await res.json()
+
+      // ❤️ chỉ lưu ID
+      setLikedDocs(new Set((data.documents || []).map(d => d.id)))
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  // fetch assignments
   const fetchAssignments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/assignments`)
+      const res = await fetch(`${API_URL}/api/assignments`)
       const data = await res.json()
       setAssignments((data.assignments || []).slice(0, 4))
     } catch (err) {
       console.error("Fetch assignments failed", err)
     }
   }
-
+  // fetch documents
   const fetchDocuments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/documents`)
+      const res = await fetch(`${API_URL}/api/documents`)
       const data = await res.json()
       setDocuments((data.documents || []).slice(0, 4))
     } catch (err) {
@@ -49,9 +91,7 @@ export default function HomePage() {
     }
   }
 
-
   const handleLike = async (docId) => {
-    // ✅ CHECK LOGIN
     const user = localStorage.getItem("user")
     if (!user) {
       alert("Vui lòng đăng nhập để thích tài liệu")
@@ -73,32 +113,28 @@ export default function HomePage() {
           ? {
             ...doc,
             like_count: isLiked
-              ? doc.like_count - 1
-              : doc.like_count + 1,
+              ? Number(doc.like_count) - 1
+              : Number(doc.like_count) + 1,
           }
           : doc
       )
     )
 
     try {
-      const res = await fetch("http://localhost:5000/api/documents/like", {
+      const res = await fetch(`${API_URL}/api/documents/like`, {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          document_id: docId,
-        }),
+        body: JSON.stringify({ document_id: docId }),
       })
 
-      if (!res.ok) {
-        throw new Error("Like failed")
-      }
+      if (!res.ok) throw new Error("Like failed")
     } catch (err) {
-      console.error("Like failed", err)
+      console.error(err)
 
-      // ❌ rollback UI nếu backend lỗi
+      // 🔄 rollback
       setLikedDocs((prev) => {
         const next = new Set(prev)
         isLiked ? next.add(docId) : next.delete(docId)
@@ -111,8 +147,8 @@ export default function HomePage() {
             ? {
               ...doc,
               like_count: isLiked
-                ? doc.like_count + 1
-                : doc.like_count - 1,
+                ? Number(doc.like_count) + 1
+                : Number(doc.like_count) - 1,
             }
             : doc
         )
@@ -121,7 +157,7 @@ export default function HomePage() {
   }
 
 
-  // ✅ CHECK LOGIN KHI LÀM BÀI
+  // ✅ LÀM BÀI TẬP, CHECK LOGIN
   const handleDoAssignment = (assignmentId) => {
     const user = localStorage.getItem("user")
 
@@ -141,7 +177,7 @@ export default function HomePage() {
 
       <main>
         {/* Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 py-20">
+        <section className="relative overflow-hidden bg-linear-to-br from-primary/10 via-secondary/10 to-accent/10 py-20">
           <div className="container mx-auto px-4 text-center max-w-3xl">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-sm">
               <Sparkles className="h-5 w-5 text-primary" />
@@ -150,7 +186,7 @@ export default function HomePage() {
 
             <h1 className="mb-6 text-5xl font-bold">
               Học tập thông minh với{" "}
-              <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
                 Smart Edu
               </span>
             </h1>
@@ -190,7 +226,11 @@ export default function HomePage() {
                   >
                     <div className="relative aspect-video overflow-hidden bg-muted">
                       <img
-                        src={`${API_BASE_URL}${assignment.thumbnail}`}
+                        src={
+                          assignment.thumbnail
+                            ? `${API_URL}${assignment.thumbnail}`
+                            : "/placeholder.svg"
+                        }
                         alt={assignment.title}
                         className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -268,9 +308,9 @@ export default function HomePage() {
                       key={doc.id}
                       className="group overflow-hidden hover:shadow-lg transition-shadow"
                     >
-                      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                      <div className="relative aspect-4/3 overflow-hidden bg-muted">
                         <img
-                          src={`http://localhost:5000${doc.thumbnail}`}
+                          src={`${API_URL}${doc.thumbnail}`}
                           alt={doc.title}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                         />

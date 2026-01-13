@@ -6,10 +6,10 @@ import { Users, Trophy, TrendingUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function AssignmentResultsPage() {
   const router = useRouter()
-  const { id } = useParams()          // ✅ GIỐNG DocumentPage
+  const { id } = useParams()
   const assignmentId = Number(id)
 
   const [assignment, setAssignment] = useState(null)
@@ -23,17 +23,19 @@ export default function AssignmentResultsPage() {
     const fetchData = async () => {
       try {
         // 1️⃣ Lấy bài tập
-        const aRes = await fetch(`${API_BASE_URL}/api/assignments/${assignmentId}`, {
-          credentials: "include"
-        })
+        const aRes = await fetch(
+          `${API_URL}/api/assignments/${assignmentId}`,
+          { credentials: "include" }
+        )
         if (!aRes.ok) throw new Error("Không tìm thấy bài tập")
         const aData = await aRes.json()
         setAssignment(aData.assignment)
 
         // 2️⃣ Lấy submissions
-        const sRes = await fetch(`${API_BASE_URL}/api/assignments/${assignmentId}/submissions`, {
-          credentials: "include"
-        })
+        const sRes = await fetch(
+          `${API_URL}/api/assignments/${assignmentId}/submissions`,
+          { credentials: "include" }
+        )
         if (!sRes.ok) throw new Error("Không lấy được danh sách bài nộp")
         const sData = await sRes.json()
         setSubmissions(sData.submissions)

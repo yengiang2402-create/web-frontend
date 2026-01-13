@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { BookOpen, Clock, FileText } from "lucide-react"
+import { ArrowLeft, BookOpen, Clock, FileText } from "lucide-react"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { API_BASE_URL } from "@/config"
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function ViewAssignmentPage() {
   const router = useRouter()
   const params = useParams() // lấy ID từ URL
@@ -20,13 +20,28 @@ export default function ViewAssignmentPage() {
 
     const fetchAssignment = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/assignments/${params.id}/student`)
+        const res = await fetch(`${API_URL}/api/assignments/${params.id}`)
         if (!res.ok) {
           if (res.status === 404) router.replace("/404")
           throw new Error("Bài tập không tìm thấy")
         }
         const data = await res.json()
-        setAssignment(data.assignment)
+        const assignment = data.assignment
+
+        // Map question + options để bỏ is_correct
+        assignment.questions = assignment.questions.map(q => ({
+          id: q.id,
+          question_text: q.content,
+          question_type: q.type,
+          score: q.score,
+          options: q.answers.map(a => ({
+            id: a.id,
+            option_text: a.content
+          }))
+        }))
+
+        setAssignment(assignment)
+
       } catch (err) {
         console.error(err)
         setError(err.message)
@@ -67,11 +82,15 @@ export default function ViewAssignmentPage() {
           {/* Thumbnail */}
           <div className="relative mb-8 overflow-hidden rounded-2xl">
             <img
-              src={`${API_BASE_URL}${assignment.thumbnail}`}
+              src={
+                assignment.thumbnail
+                  ? `${API_URL}${assignment.thumbnail}`
+                  : "/placeholder.svg"
+              }
               alt={assignment.title}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+            <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-8 text-white">
               <h1 className="text-4xl font-bold text-balance">{assignment.title}</h1>
               <p className="mt-2 text-lg text-white/90">{assignment.description}</p>
@@ -135,7 +154,7 @@ export default function ViewAssignmentPage() {
               {assignment.questions.map((q, idx) => (
                 <div key={q.id} className="rounded-lg border p-6 bg-muted/30">
                   <div className="flex items-start gap-3 mb-4">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold flex-shrink-0">{idx + 1}</div>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold shrink-0">{idx + 1}</div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-lg mb-2">{q.question_text}</h3>
                       <div className="flex items-center gap-3 text-sm">

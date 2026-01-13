@@ -2,15 +2,14 @@
 
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react"
+import { CheckCircle2, XCircle } from "lucide-react"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function DoAssignmentPage() {
   const router = useRouter()
   const params = useParams()
@@ -29,13 +28,28 @@ export default function DoAssignmentPage() {
 
     const fetchAssignment = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/assignments/${params.id}/student`)
+        const res = await fetch(`${API_URL}/api/assignments/${params.id}`)
         if (!res.ok) {
           if (res.status === 404) router.replace("/404")
           throw new Error("Bài tập không tìm thấy")
         }
         const data = await res.json()
-        setAssignment(data.assignment)
+
+        // Map dữ liệu để frontend dùng chung (không show is_correct)
+        const mappedAssignment = {
+          ...data.assignment,
+          questions: data.assignment.questions.map(q => ({
+            ...q,
+            question_text: q.content,
+            question_type: q.type,
+            options: q.answers.map(a => ({
+              id: a.id,
+              option_text: a.content
+            }))
+          }))
+        }
+
+        setAssignment(mappedAssignment)
       } catch (err) {
         console.error(err)
         setError(err.message)
@@ -80,16 +94,17 @@ export default function DoAssignmentPage() {
         answer_id: userAnswers[q.id] || []
       }))
 
-      const res = await fetch(`${API_BASE_URL}/api/assignments/submit`, {
+      const res = await fetch(`${API_URL}/api/assignments/submit`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           assignment_id: assignment.id,
           answers: answersPayload,
         }),
       })
-
 
       const data = await res.json()
       setScore(data.score)
@@ -106,8 +121,6 @@ export default function DoAssignmentPage() {
       <div className="min-h-screen">
         <Header />
         <main className="container mx-auto px-4 py-8">
-
-
           <Card className="mx-auto max-w-2xl">
             <CardHeader className="text-center">
               <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
@@ -179,15 +192,9 @@ export default function DoAssignmentPage() {
             </CardHeader>
             <CardContent>
               {isMultiple ? (
-                <div
-                  key={`multiple-${question.id}`}
-                  className="space-y-3"
-                >
+                <div key={`multiple-${question.id}`} className="space-y-3">
                   {question.options.map(option => (
-                    <div
-                      key={option.id}
-                      className="flex items-center space-x-3 rounded-lg border p-4 hover:bg-muted/50 transition-colors"
-                    >
+                    <div key={option.id} className="flex items-center space-x-3 rounded-lg border p-4 hover:bg-muted/50 transition-colors">
                       <Checkbox
                         id={`option-${option.id}`}
                         checked={userAnswer.includes(option.id)}
@@ -195,10 +202,7 @@ export default function DoAssignmentPage() {
                           handleAnswerChange(question.id, option.id, true)
                         }
                       />
-                      <Label
-                        htmlFor={`option-${option.id}`}
-                        className="flex-1 cursor-pointer"
-                      >
+                      <Label htmlFor={`option-${option.id}`} className="flex-1 cursor-pointer">
                         {option.option_text}
                       </Label>
                     </div>
@@ -206,7 +210,7 @@ export default function DoAssignmentPage() {
                 </div>
               ) : (
                 <RadioGroup
-                  key={`single-${question.id}`}   // 🚨 KEY PHẢI Ở ĐÂY
+                  key={`single-${question.id}`}
                   value={userAnswer[0]?.toString()}
                   onValueChange={val =>
                     handleAnswerChange(question.id, Number.parseInt(val), false)
@@ -214,18 +218,9 @@ export default function DoAssignmentPage() {
                 >
                   <div className="space-y-3">
                     {question.options.map(option => (
-                      <div
-                        key={option.id}
-                        className="flex items-center space-x-3 rounded-lg border p-4 hover:bg-muted/50 transition-colors"
-                      >
-                        <RadioGroupItem
-                          value={option.id.toString()}
-                          id={`option-${option.id}`}
-                        />
-                        <Label
-                          htmlFor={`option-${option.id}`}
-                          className="flex-1 cursor-pointer"
-                        >
+                      <div key={option.id} className="flex items-center space-x-3 rounded-lg border p-4 hover:bg-muted/50 transition-colors">
+                        <RadioGroupItem value={option.id.toString()} id={`option-${option.id}`} />
+                        <Label htmlFor={`option-${option.id}`} className="flex-1 cursor-pointer">
                           {option.option_text}
                         </Label>
                       </div>

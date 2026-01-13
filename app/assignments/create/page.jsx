@@ -11,8 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function CreateAssignmentPage() {
   const router = useRouter()
   const [formData, setFormData] = useState({
@@ -201,10 +200,10 @@ export default function CreateAssignmentPage() {
         fd.append("thumbnail", formData.thumbnail)
       }
 
-      const res = await fetch(`${API_BASE_URL}/api/assignments`, {
+      const res = await fetch(`${API_URL}/api/assignments`, {
         method: "POST",
-        credentials: "include",
-        body: fd,
+        credentials: "include", // 🔥 QUAN TRỌNG
+        body: fd,               // ❗ KHÔNG set Content-Type
       })
 
       const data = await res.json()

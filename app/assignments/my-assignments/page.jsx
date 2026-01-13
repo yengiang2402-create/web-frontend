@@ -7,8 +7,7 @@ import { BookOpen, Plus, Trash2, Edit, Users } from "lucide-react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Header } from "@/components/header"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export default function MyAssignmentsPage() {
   const router = useRouter()
 
@@ -19,7 +18,9 @@ export default function MyAssignmentsPage() {
     const init = async () => {
       try {
         // 1️⃣ check login (cookie → authMiddleware)
-        const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, { credentials: "include" })
+        const meRes = await fetch(`${API_URL}/api/auth/me`, {
+          credentials: "include",
+        })
 
         if (!meRes.ok) {
           router.push("/login")
@@ -39,7 +40,10 @@ export default function MyAssignmentsPage() {
 
   const fetchMyAssignments = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/assignments/my-assignments`, { credentials: "include" })
+      const res = await fetch(
+        `${API_URL}/api/assignments/my-assignments`,
+        { credentials: "include" }
+      )
 
       if (!res.ok) throw new Error("Failed to fetch assignments")
 
@@ -57,7 +61,7 @@ export default function MyAssignmentsPage() {
 
     try {
       const res = await fetch(
-        `${API_BASE_URL}/api/assignments/${id}`,
+        `${API_URL}/api/assignments/${id}`,
         {
           method: "DELETE",
           credentials: "include",
@@ -130,7 +134,7 @@ export default function MyAssignmentsPage() {
                 >
                   <div className="relative aspect-video overflow-hidden bg-muted">
                     <img
-                      src={`${API_BASE_URL}${a.thumbnail}`}
+                      src={`${API_URL}${a.thumbnail}`}
                       alt={a.title}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform"
                     />

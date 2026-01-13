@@ -1,5 +1,5 @@
 "use client"
-
+// frontend/components/assignment-detail.jsx
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Clock, CheckCircle2, XCircle } from "lucide-react"
@@ -9,53 +9,64 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 
 export function AssignmentDetail({ assignment }) {
   const router = useRouter()
-
   const [isStarted, setIsStarted] = useState(false)
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [userAnswers, setUserAnswers] = useState({})
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [score, setScore] = useState(0)
 
+  //Nhấn bắt đầu làm bài
   const handleStart = () => {
-    if (!user) {
+    if (!user) {// Chưa đăng nhập
       alert("Vui lòng đăng nhập để làm bài tập")
       return
     }
-    setIsStarted(true)
+    setIsStarted(true)// Bắt đầu làm bài
   }
 
+  // Xử lý thay đổi câu trả lời
   const handleAnswerChange = (questionId, answerId, isMultiple) => {
+    // Nếu là câu hỏi nhiều đáp án
     if (isMultiple) {
+      // Lấy đáp án hiện tại
       const current = userAnswers[questionId] || []
+      // Thêm hoặc xoá đáp án
       const newAnswers = current.includes(answerId) ? current.filter((id) => id !== answerId) : [...current, answerId]
+      // Cập nhật trạng thái
       setUserAnswers({ ...userAnswers, [questionId]: newAnswers })
     } else {
+      // Câu hỏi một đáp án, chỉ cần gán trực tiếp
       setUserAnswers({ ...userAnswers, [questionId]: [answerId] })
     }
   }
 
+  // Chuyển câu hỏi tiếp theo
   const handleNext = () => {
     if (currentQuestion < assignment.questions.length - 1) {
       setCurrentQuestion(currentQuestion + 1)
     }
   }
 
+  // Chuyển câu hỏi trước đó
   const handlePrevious = () => {
     if (currentQuestion > 0) {
       setCurrentQuestion(currentQuestion - 1)
     }
   }
 
+  // Nộp bài
   const handleSubmit = () => {
     let totalScore = 0
-
+    // Tính điểm
     assignment.questions.forEach((question) => {
+      // Lấy câu trả lời của user và đáp án đúng
       const userAnswer = userAnswers[question.id] || []
       const correctAnswers = question.options.filter((a) => a.is_correct).map((a) => a.id)
-
+      // Kiểm tra đúng sai
       const isCorrect =
         userAnswer.length === correctAnswers.length &&
         userAnswer.every((id) => correctAnswers.includes(id)) &&
@@ -69,7 +80,7 @@ export function AssignmentDetail({ assignment }) {
     setScore(totalScore)
     setIsSubmitted(true)
   }
-
+  // Nếu đã nộp bài, hiển thị kết quả
   if (isSubmitted) {
     const percentage = ((score / assignment.total_score) * 100).toFixed(0)
     return (
@@ -164,9 +175,9 @@ export function AssignmentDetail({ assignment }) {
             <img
               src={assignment.thumbnail || "/placeholder.svg?height=400&width=800"}
               alt={assignment.title}
-              className="h-[300px] w-full object-cover"
+              className="h-75 w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+            <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-8 text-white">
               <h1 className="text-4xl font-bold">{assignment.title}</h1>
               <p className="mt-2 text-lg text-white/90">{assignment.description}</p>

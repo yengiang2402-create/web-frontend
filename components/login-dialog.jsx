@@ -5,8 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { API_BASE_URL } from "@/config"
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 export function LoginDialog({ open, onOpenChange }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -23,13 +22,12 @@ export function LoginDialog({ open, onOpenChange }) {
     setError(null)
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      const res = await fetch(`${API_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
         credentials: "include",
       })
-
 
       const data = await res.json()
 
@@ -59,7 +57,7 @@ export function LoginDialog({ open, onOpenChange }) {
     setLoading(false)
   }
 
-  // 🔹 Quên mật khẩu (fake gửi email)
+  // 🔹 Quên mật khẩu 
   const handleForgotPassword = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -72,17 +70,18 @@ export function LoginDialog({ open, onOpenChange }) {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      // khởi tạo function mở LoginDialog
       window.openLoginDialog = () => onOpenChange(true)
-      // giữ nguyên function mở RegisterDialog nếu chưa có
+      // khởi tạo function mở RegisterDialog (dùng trong LoginDialog)
       window.openRegisterDialog = window.openRegisterDialog || (() => { })
     }
   }, [onOpenChange])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] space-y-4">
+      <DialogContent className="sm:max-w-106.25 space-y-4">
 
-        {/* =================== QUÊN MẬT KHẨU =================== */}
+
         {showForgot && !resetSuccess && (
           <>
             <DialogHeader>
